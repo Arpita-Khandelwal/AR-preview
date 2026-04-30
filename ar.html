@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AR Preview · Gift Shop</title>
+
+  <!-- Google Model Viewer -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+    :root {
+      --cream:    #faf7f2;
+      --warm:     #f0e8d8;
+      --gold:     #c9a84c;
+      --gold-lt:  #e8c96e;
+      --ink:      #1a1610;
+      --muted:    #7a6e5f;
+      --red:      #c0392b;
+      --radius:   16px;
+      --shadow:   0 8px 40px rgba(26,22,16,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+      overscroll-behavior: none;
+    }
+
+    /* ── LAYOUT ──────────────────────────────────── */
+    .page {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── HEADER ──────────────────────────────────── */
+    header {
+      width: 100%;
+      max-width: 540px;
+      padding: 20px 24px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(201,168,76,.35);
+      background: rgba(255,255,255,.7);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--ink);
+      transition: background .2s, border-color .2s;
+      flex-shrink: 0;
+    }
+    .back-btn:hover { background: var(--warm); border-color: var(--gold); }
+    .back-btn svg { width: 16px; height: 16px; }
+
+    .store-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--gold);
+    }
+
+    /* ── PRODUCT META ────────────────────────────── */
+    .product-meta {
+      width: 100%;
+      max-width: 540px;
+      padding: 18px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .product-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(20px, 5vw, 26px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .product-price {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--gold);
+      white-space: nowrap;
+      margin-left: 16px;
+      padding-bottom: 2px;
+    }
+
+    /* ── MODEL VIEWER CONTAINER ──────────────────── */
+    .viewer-wrap {
+      width: 100%;
+      max-width: 540px;
+      padding: 0 20px;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: clamp(280px, 55vw, 400px);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, #fff9f0 0%, #f5ede0 100%);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      --progress-bar-color: var(--gold);
+      --progress-bar-height: 3px;
+    }
+
+    /* AR button inside model-viewer (slot) */
+    .ar-button {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      background: var(--gold);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      border: none;
+      border-radius: 100px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(201,168,76,.45);
+      transition: background .2s, transform .15s;
+      letter-spacing: .02em;
+    }
+    .ar-button:hover { background: var(--gold-lt); transform: translateY(-1px); }
+    .ar-button svg { width: 16px; height: 16px; fill: #fff; }
+
+    /* ── AR HINT BADGE ───────────────────────────── */
+    .ar-hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 0;
+      padding: 10px 14px;
+      background: rgba(201,168,76,.1);
+      border: 1px solid rgba(201,168,76,.25);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .ar-hint svg { width: 15px; height: 15px; fill: var(--gold); flex-shrink: 0; }
+
+    /* ── LOADING OVERLAY ─────────────────────────── */
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(145deg, #fff9f0, #f5ede0);
+      border-radius: var(--radius);
+      pointer-events: none;
+      transition: opacity .4s;
+    }
+    .loading-overlay.hidden { opacity: 0; }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(201,168,76,.2);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+
+    /* ── BOTTOM PANEL ────────────────────────────── */
+    .bottom-panel {
+      width: 100%;
+      max-width: 540px;
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: .05em;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(26,22,16,.18);
+      transition: background .2s, transform .15s;
+    }
+    .cart-btn:hover { background: #2e2820; transform: translateY(-1px); }
+    .cart-btn:active { transform: scale(.98); }
+    .cart-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .cart-btn.added {
+      background: #2d6a4f;
+      box-shadow: 0 6px 24px rgba(45,106,79,.25);
+    }
+
+    /* ── ERROR STATE ─────────────────────────────── */
+    .error-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px 32px;
+      text-align: center;
+    }
+    .error-state.visible { display: flex; }
+
+    .error-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(192,57,43,.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .error-icon svg { width: 28px; height: 28px; fill: var(--red); }
+
+    .error-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      color: var(--ink);
+    }
+    .error-body { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 22px;
+      border: 1.5px solid var(--gold);
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gold);
+      text-decoration: none;
+      transition: background .2s;
+    }
+    .back-link:hover { background: rgba(201,168,76,.08); }
+
+    /* ── TOAST ───────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink);
+      color: var(--cream);
+      font-size: 13.5px;
+      padding: 12px 22px;
+      border-radius: 100px;
+      white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0,0,0,.25);
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+      z-index: 999;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── DECORATIVE DOTS (background) ────────────── */
+    .bg-dots {
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(201,168,76,.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page > * { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+<div class="bg-dots" aria-hidden="true"></div>
+
+<div class="page" id="mainPage">
+
+  <!-- HEADER -->
+  <header>
+    <a href="javascript:history.back()" class="back-btn" aria-label="Go back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5M5 12l7 7M5 12l7-7"/>
+      </svg>
+    </a>
+    <span class="store-name">✦ The Gift Shop</span>
+  </header>
+
+  <!-- PRODUCT META -->
+  <div class="product-meta" id="productMeta" style="display:none">
+    <div class="product-name" id="productName">—</div>
+    <div class="product-price" id="productPrice">—</div>
+  </div>
+
+  <!-- MODEL VIEWER SECTION -->
+  <div class="viewer-wrap" id="viewerWrap" style="display:none">
+
+    <!-- model-viewer fills this container -->
+    <model-viewer
+      id="modelViewer"
+      camera-controls
+      auto-rotate
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      shadow-intensity="1"
+      exposure="1.1"
+      style="position:relative"
+    >
+      <!-- Custom AR button (slot) -->
+      <button slot="ar-button" class="ar-button" aria-label="View in AR">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7v5c0 5.25 3.8 10.15 10 11.35C18.2 22.15 22 17.25 22 12V7L12 2zm0 2.18l8 4.4V12c0 4.3-2.85 8.3-8 9.55-5.15-1.25-8-5.25-8-9.55V8.58l8-4.4z"/>
+        </svg>
+        View in AR
+      </button>
+
+      <!-- Loading overlay (inside model-viewer as slot) -->
+      <div slot="progress-bar" style="display:none"></div>
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <span class="loading-text">Loading 3D model…</span>
+      </div>
+    </model-viewer>
+
+    <!-- AR Hint -->
+    <div class="ar-hint">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+      Tap <strong>&nbsp;View in AR&nbsp;</strong> to place this item in your space — works on Android &amp; iOS.
+    </div>
+  </div>
+
+  <!-- BOTTOM PANEL -->
+  <div class="bottom-panel" id="bottomPanel" style="display:none">
+    <button class="cart-btn" id="cartBtn" onclick="addToCart()">
+      <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+      ADD TO CART
+    </button>
+  </div>
+
+  <!-- ERROR STATE -->
+  <div class="error-state" id="errorState">
+    <div class="error-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+    </div>
+    <div class="error-title" id="errorTitle">Product not found</div>
+    <div class="error-body" id="errorBody">We couldn't find the product you're looking for. Please go back and try again.</div>
+    <a href="index.html" class="back-link">← Back to Shop</a>
+  </div>
+
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast">✓ Added to cart</div>
+
+<script>
+  /* ═══════════════════════════════════════════════
+     PRODUCT CATALOGUE
+     Add / edit products here.
+     model: path to your .glb file (relative or CDN)
+  ═══════════════════════════════════════════════ */
+  const PRODUCTS = [
+    {
+      id: 1,
+      name: "Remote Control Robot",
+      price: 24.99,
+      description: "A soft, cuddly companion for all ages.",
+      // Public-domain sample GLB from Google's model-viewer examples
+      model: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+      poster: ""
+    },
+    {
+      id: 2,
+      name: "Gift Box",
+      price: 14.99,
+      description: "A beautifully wrapped gift box, ready to delight.",
+      model: "https://modelviewer.dev/shared-assets/models/RobotExpressive.glb",
+      poster: ""
+    }
+  ];
+
+  /* ═══════════════════════════════════════════════
+     BOOT
+  ═══════════════════════════════════════════════ */
+  let currentProduct = null;
+
+  function boot() {
+    const params  = new URLSearchParams(window.location.search);
+    const rawId   = params.get("product");
+    const id      = parseInt(rawId, 10);
+    const product = PRODUCTS.find(p => p.id === id);
+
+    if (!rawId || !product) {
+      showError(
+        rawId ? "Product not found" : "No product specified",
+        rawId
+          ? `Product #${rawId} does not exist in our catalogue.`
+          : "Please open this page with a ?product= parameter."
+      );
+      return;
+    }
+
+    currentProduct = product;
+    renderProduct(product);
+  }
+
+  /* ═══════════════════════════════════════════════
+     RENDER PRODUCT
+  ═══════════════════════════════════════════════ */
+  function renderProduct(p) {
+    document.title = `${p.name} · AR Preview`;
+
+    // Populate meta
+    document.getElementById("productName").textContent  = p.name;
+    document.getElementById("productPrice").textContent = `$${p.price.toFixed(2)}`;
+
+    // Show sections
+    document.getElementById("productMeta").style.display  = "flex";
+    document.getElementById("viewerWrap").style.display   = "flex";
+    document.getElementById("bottomPanel").style.display  = "flex";
+
+    // Configure model-viewer
+    const mv = document.getElementById("modelViewer");
+    mv.src = p.model;
+    if (p.poster) mv.poster = p.poster;
+    mv.alt = p.name;
+
+    // Loading indicator
+    const overlay = document.getElementById("loadingOverlay");
+    mv.addEventListener("load", () => {
+      overlay.classList.add("hidden");
+      setTimeout(() => overlay.remove(), 500);
+    });
+
+    mv.addEventListener("error", () => {
+      overlay.remove();
+      document.getElementById("viewerWrap").innerHTML = `
+        <div style="
+          display:flex;flex-direction:column;align-items:center;
+          justify-content:center;gap:14px;padding:48px 24px;
+          background:#fff8f0;border-radius:16px;text-align:center;
+          border:1.5px dashed rgba(201,168,76,.3);">
+          <span style="font-size:40px">📦</span>
+          <strong style="font-family:'Playfair Display',serif;font-size:18px">3D model unavailable</strong>
+          <p style="font-size:13px;color:#7a6e5f;line-height:1.6">
+            The model file couldn't be loaded.<br>You can still add this item to your cart.
+          </p>
+        </div>`;
+    });
+
+    // Restore cart button state
+    const cart = getCart();
+    if (cart.some(item => item.id === p.id)) {
+      setCartButtonAdded();
+    }
+  }
+
+  /* ═══════════════════════════════════════════════
+     ERROR STATE
+  ═══════════════════════════════════════════════ */
+  function showError(title, body) {
+    document.getElementById("errorTitle").textContent = title;
+    document.getElementById("errorBody").textContent  = body;
+    document.getElementById("errorState").classList.add("visible");
+  }
+
+  /* ═══════════════════════════════════════════════
+     CART
+  ═══════════════════════════════════════════════ */
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem("giftshop_cart") || "[]"); }
+    catch { return []; }
+  }
+
+  function saveCart(cart) {
+    localStorage.setItem("giftshop_cart", JSON.stringify(cart));
+  }
+
+  function addToCart() {
+    if (!currentProduct) return;
+
+    const cart = getCart();
+    const exists = cart.find(i => i.id === currentProduct.id);
+
+    if (!exists) {
+      cart.push({
+        id:    currentProduct.id,
+        name:  currentProduct.name,
+        price: currentProduct.price,
+        qty:   1
+      });
+      saveCart(cart);
+      showToast(`✓ ${currentProduct.name} added to cart`);
+    } else {
+      showToast(`Already in your cart!`);
+    }
+
+    setCartButtonAdded();
+  }
+
+  function setCartButtonAdded() {
+    const btn = document.getElementById("cartBtn");
+    btn.classList.add("added");
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2l-3.5-3.5-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+      ADDED TO CART`;
+  }
+
+  /* ═══════════════════════════════════════════════
+     TOAST
+  ═══════════════════════════════════════════════ */
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ── GO ── */
+  boot();
+</script>
+</body>
+</html>

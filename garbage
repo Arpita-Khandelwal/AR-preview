@@ -1,0 +1,19 @@
+  <!-- const PRODUCTS = [
+    {
+      id: 1,
+      name: "Teddy Bear",
+      price: 24.99,
+      description: "A soft, cuddly companion for all ages.",
+      // Public-domain sample GLB from Google's model-viewer examples
+      model: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+      poster: ""
+    },
+    {
+      id: 2,
+      name: "Gift Box",
+      price: 14.99,
+      description: "A beautifully wrapped gift box, ready to delight.",
+      model: "https://modelviewer.dev/shared-assets/models/RobotExpressive.glb",
+      poster: ""
+    }
+  ]; -->
